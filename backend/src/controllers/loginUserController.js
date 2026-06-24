@@ -34,12 +34,12 @@ loginUserController.login = async (req, res) => {
         await user.save()
 
         const token = jsonwebtoken.sign(
-            {email: email, type: user.type}, 
+            {id: user._id, email: email, type: user.type}, 
             config.json.secret,
             {expiresIn: "30d"}
         )
 
-        res.cookie("LoginCookie", token)
+        res.cookie("LoginCookie", token, {maxAge: 30*24*60*60*1000})
         res.status(200).json({message: "Login successfully"})
     } catch (error) {
         console.log("error: " + error)
@@ -51,9 +51,8 @@ loginUserController.logout = async (req, res) => {
     try {
         if (req.cookies.LoginCookie) {
             res.clearCookie("LoginCookie")
-            res.status(200).json({message: "Logout successfully"})
         }
-
+        res.status(200).json({ message: "Logout successfully" })
     } catch (error) {
         console.log("error: " + error)
         res.status(500).json({message: "Internal server error"})

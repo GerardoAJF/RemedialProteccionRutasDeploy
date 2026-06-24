@@ -14,16 +14,18 @@ registerUserController.registerClient = async (req, res) => {
 
         if (!email || ! password) return res.status(400).json({message: "Email and password are required"})
 
-        const hashedPassword = bcrypt.hash(password, 10)
+        if (await userModel.findOne({ email })) return res.status(400).json({ message: "Email already registered" })
+
+        const hashedPassword = await bcrypt.hash(password, 10)
+
+        const code = crypto.randomBytes(3).toString("hex")
 
         const token = jsonwebtoken.sign(
-            {name, email, password: hashedPassword, phone, isVerified: false, type: "client"},
+            {name, email, password: hashedPassword, phone, isVerified: false, type: "client", code},
             config.json.secret,
             {expiresIn: "15m"}
         )
         res.cookie("RegisterCookie", token)
-
-        const code = crypto.randomBytes(3).toString("hex")
 
         const transport = nodemailer.createTransport({
             service: "gmail",
@@ -33,15 +35,15 @@ registerUserController.registerClient = async (req, res) => {
             }
         })
 
-        transport.sendMail({
+       await transport.sendMail({
             from: config.email.user,
             to: email,
             subject: "Código de verificación",            
             text: "Su código de verificación de correo electrónico: " + code
         }, (error) => {
             if (error) {
-                res.status(400).json({message: "Error sending email"})
                 console.log("error: " + error)
+                return res.status(400).json({message: "Error sending email"})
             }
         })
 
@@ -59,6 +61,8 @@ registerUserController.registerAdmin = async (req, res) => {
         const {name, email, password, phone} = req.body
 
         if (!email || ! password) return res.status(400).json({message: "Email and password are required"})
+
+        if (await userModel.findOne({email})) return res.status(400).json({message: "Email already registered"})
 
         const hashedPassword = await bcrypt.hash(password, 10)
 
